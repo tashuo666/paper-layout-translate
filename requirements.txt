@@ -1,0 +1,2 @@
+# Direct API compatibility is intentionally pinned.
+BabelDOC==0.7.1
