@@ -161,8 +161,15 @@ class RealPdfTests(unittest.TestCase):
             selected = {"schema_version": 1, "segments": [by_id[item["id"]] for item in requests["segments"]]}
             adapter.save_json(job / "translations.json", selected)
             adapter.render(SimpleNamespace(job=str(job), translations=str(job / "translations.json")))
+            previews_dir = job / "previews"
+            if previews_dir.exists():
+                for stale in previews_dir.glob("bilingual-*.png"):
+                    stale.unlink()
             adapter.verify(SimpleNamespace(job=str(job), scale=1.5))
         result = adapter.load_json(job / "result.json")
+        self.assertNotIn("dual_pdf_path", result)
+        self.assertFalse((Path(result["mono_pdf_path"]).parent / "bilingual.en-zh.pdf").exists())
+        self.assertFalse(list((job / "previews").glob("bilingual-*.png")))
         with pymupdf.open(result["mono_pdf_path"]) as document:
             self.assertEqual(document.page_count, 1)
             self.assertIn("第二页对照标记", document[0].get_text())

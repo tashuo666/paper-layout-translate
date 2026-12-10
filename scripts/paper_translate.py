@@ -189,7 +189,7 @@ def run_engine(manifest, translator, out_dir, work_dir):
         debug=False, use_rich_pbar=False, qps=1, pool_max_workers=1,
         auto_extract_glossary=False, save_auto_extracted_glossary=False,
         disable_same_text_fallback=True, disable_rich_text_translate=True,
-        only_include_translated_page=True, use_alternating_pages_dual=False,
+        only_include_translated_page=True, no_dual=True,
         min_text_length=1,
     )
     return translate(config)
@@ -266,14 +266,12 @@ def render(args):
     pending = job / "output" / (".pending-" + run_id)
     output = job / "output" / run_id
     pending.mkdir(parents=True, exist_ok=False)
-    files = {}
-    for attr, name in (("mono_pdf_path", "translated.zh.pdf"), ("dual_pdf_path", "bilingual.en-zh.pdf")):
-        path = getattr(result, attr, None)
-        if not path or not Path(path).is_file():
-            raise ValueError(f"Engine did not produce {attr}.")
-        shutil.copyfile(path, pending / name)
-        files[attr] = str(output / name)
-    # Both PDFs become visible together under a fresh immutable directory.
+    path = getattr(result, "mono_pdf_path", None)
+    if not path or not Path(path).is_file():
+        raise ValueError("Engine did not produce mono_pdf_path.")
+    shutil.copyfile(path, pending / "translated.zh.pdf")
+    files = {"mono_pdf_path": str(output / "translated.zh.pdf")}
+    # The translated PDF becomes visible under a fresh immutable directory.
     pending.rename(output)
     summary = {"status": "rendered_requires_visual_review", "engine_version": ENGINE_VERSION,
                "input_sha256": manifest["sha256"], "translation_sha256": file_hash(args.translations),
@@ -321,13 +319,8 @@ def verify(args):
                             "outside_page_spans": outside, "preview": str(image)})
     if not any(p["cjk_characters"] for p in reports):
         issues.append("No Chinese characters were found in the output text layer.")
-    with pymupdf.open(result["dual_pdf_path"]) as dual:
-        if dual.page_count != len(manifest["selected_pages"]):
-            issues.append("Side-by-side bilingual output page count differs from selected pages.")
-        for index, page in enumerate(dual):
-            page.get_pixmap(matrix=pymupdf.Matrix(args.scale, args.scale), alpha=False).save(previews / f"bilingual-{index + 1:04}.png")
     report = {"automated_checks_passed": not issues, "issues": issues, "pages": reports,
-              "visual_review": "pending; inspect source, translated and bilingual previews with an image tool",
+              "visual_review": "pending; inspect source and translated previews with an image tool",
               "limits": ["No automatic claim of formula, figure, table or semantic equivalence.",
                          "Image-internal English may remain; this adapter does not perform OCR."]}
     save_json(job / "qa.json", report)

@@ -77,6 +77,6 @@ if ($LASTEXITCODE -ne 0) { throw '回归检查失败；请按实际日志定位�
 
 回归脚本还会在 fixture 根目录创建 `page2-job/`，通过真实引擎重跑第 2 页，检查 1 页输出、595×842 pt 尺寸、文字标记和重收集保留译文；它也会向 `demo-job/` 写入故意无效的译文文件来测试拒绝行为。这些都是运行产物，不应提交到仓库。
 
-复现时以实际退出码、控制台输出和生成文件为准。检查 `demo-job/result.json` 中的实际 PDF 路径及 `demo-job/qa.json`，再逐页查看 `demo-job/previews/` 的原文、中文、双语预览，以及 `page2-job/previews/` 的指定页预览。自动回归不会替代目视检查，也不会自动复现历史的 40 条人工语义审阅。
+复现时以实际退出码、控制台输出和生成文件为准。检查 `demo-job/result.json` 中的实际 PDF 路径及 `demo-job/qa.json`，再逐页查看 `demo-job/previews/` 的原文和中文预览，以及 `page2-job/previews/` 的指定页预览。自动回归不会替代目视检查，也不会自动复现历史的 40 条人工语义审阅。
 
 [详细操作与限制](usage.md) · [评估定义](../evals/evals.json)
